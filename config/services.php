@@ -41,4 +41,10 @@ return [
         'base_url' => env('BASE_URL'),
     ],
 
+    'plans' => [
+        'spark'  => ['label' => 'Spark',  'limit' => env('MONTHLY_REVIEW_LIMIT_SPARK',  3)],
+        'ignite' => ['label' => 'Ignite', 'limit' => env('MONTHLY_REVIEW_LIMIT_IGNITE', 20)],
+        'forge'  => ['label' => 'Forge',  'limit' => null],  // null = unlimited
+    ],
+
 ];

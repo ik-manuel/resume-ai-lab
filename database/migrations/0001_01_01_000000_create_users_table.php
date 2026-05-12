@@ -15,6 +15,10 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            $table->string('plan')->default('spark');
+            $table->boolean('is_admin')->default(false);
+            $table->integer('reviews_this_month')->default(0);
+            $table->date('usage_reset_date')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
