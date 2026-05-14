@@ -33,7 +33,7 @@ class ResumeReview extends Model
 
     public function isComplete(): bool 
     {
-        $this->status === 'completed';
+        return $this->status === ReviewStatus::Completed;
     }
 
     /**

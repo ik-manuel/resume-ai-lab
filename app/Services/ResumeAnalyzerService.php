@@ -5,11 +5,11 @@ namespace App\Services;
 use App\Models\ResumeReview;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Smalot\PdfParser as PdfParser;
+use Smalot\PdfParser\Parser as PdfParser;
 
 class ResumeAnalyzerService
 {
-    private string $apikey;
+    private string $apiKey;
     private string $model;
     private string $baseUrl; 
 
@@ -52,7 +52,7 @@ class ResumeAnalyzerService
                 'Authorization' => 'Bearer ' . $this->apiKey,
                 'Content-Type'  => 'application/json',
             ])
-            ->post($baseUrl . '/chat/completions', [
+            ->post($this->baseUrl . '/chat/completions', [ 
                 'model'       => $this->model,
                 'temperature' => 0.2,
                 'max_tokens'  => 1500,
@@ -69,13 +69,27 @@ class ResumeAnalyzerService
             ]);
 
         if (!$response->successful()) {
-            throw new \RunException(
+            throw new \RuntimeException(
                 'Groq API error: ' . $response->body()
             );
         }
 
-        $data    = $response->json();
-        $content = $data['choice'][0]['message']['content'];
+        $data = $response->json();
+
+        if (!is_array($data)) {
+            Log::error('ResumeAnalyzerService: invalid API JSON response', [
+                'body' => $response->body(),
+            ]);
+            throw new \RuntimeException('Invalid API response: expected JSON object.');
+        }
+
+        $firstChoice = $this->extractChatResponse($data);
+
+        if (!isset($firstChoice['message']['content'])) {
+            throw new \RuntimeException('Invalid API response: missing message content in first choice.');
+        }
+
+        $content = $firstChoice['message']['content'];
         $tokens  = $data['usage']['total_tokens'] ?? 0;
 
         $analysis = $this->parseResponse($content);
@@ -88,6 +102,23 @@ class ResumeAnalyzerService
         ]);
 
         return $analysis;
+    }
+
+    /**
+     * Extract message content from the API response shape.
+     */
+    private function extractChatResponse(array $data): array
+    {
+        if (isset($data['choices']) && is_array($data['choices']) && count($data['choices']) > 0) {
+            return $data['choices'][0];
+        }
+
+        if (isset($data['choice']) && is_array($data['choice'])) {
+            return $data['choice'];
+        }
+
+        Log::error('ResumeAnalyzerService: unexpected API response shape', ['data' => $data]);
+        throw new \RuntimeException('Invalid API response: missing or empty "choices" field.');
     }
 
     /**

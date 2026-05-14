@@ -20,13 +20,15 @@ class CheckUsageLimit
         if ($user && $user->hasReachedLimit()) {
             $limit = $user->monthlyLimit();
             $plan  = $user->planLabel();
+            $nextPlanText = $user->plan === 'spark' ? "Ignite or Forge" : 'Forge';
 
             return redirect()
                 ->route('reviews.create')
+                ->withInput()
                 ->withErrors([
                     'limit' => "You have reached your {$plan} plan limit of " .
                                "{$limit} reviews this month. " .
-                               "Upgrade to Ignite or Forge for more reviews.",
+                               "Upgrade to {$nextPlanText} for more reviews.",
                 ]);
         }
         
